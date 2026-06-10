@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { usePortfolioMode } from '@/composables/usePortfolioMode'
 import { useScrollReveal } from '@/composables/useScrollReveal'
+import { useI18n } from '@/i18n'
 
 const { activeConfig } = usePortfolioMode()
 const { observe } = useScrollReveal()
+const { t } = useI18n()
 
 const contactLinks = [
   { label: 'Email', href: 'mailto:dev.gabrielbatista@gmail.com', icon: '✉' },
@@ -14,22 +16,17 @@ const contactLinks = [
 </script>
 
 <template>
-  <section id="contact" class="contact" aria-label="Contato">
+  <section id="contact" class="contact" :aria-label="t.nav.contact">
     <div :ref="(el) => observe(el as Element)" class="contact__inner reveal">
-
       <h2 class="contact__heading">{{ activeConfig.contactHeading }}</h2>
-      <p class="contact__sub">
-        Me conte sobre seu projeto.
-      </p>
-
-      <nav class="contact__links" aria-label="Links de contato">
+      <p class="contact__sub">{{ t.contact.subtitle }}</p>
+      <nav class="contact__links" :aria-label="t.contact.ariaNav">
         <a v-for="link in contactLinks" :key="link.label" :href="link.href" target="_blank" rel="noopener noreferrer"
           class="contact__link">
           <span class="contact__link-icon" aria-hidden="true">{{ link.icon }}</span>
           {{ link.label }}
         </a>
       </nav>
-
     </div>
   </section>
 </template>
@@ -83,11 +80,7 @@ const contactLinks = [
   background-color: var(--bg-surface);
   text-decoration: none;
   box-shadow: 3px 3px 0 var(--border);
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast),
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .contact__link:hover {

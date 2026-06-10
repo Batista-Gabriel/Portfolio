@@ -1,26 +1,23 @@
 <script setup lang="ts">
-
 import { ref, computed, watchEffect, onUnmounted } from 'vue'
 import SimpleIcon from '@/components/ui/SimpleIcon.vue'
 import { useProjects } from '@/composables/useProjects'
 import { usePortfolioMode } from '@/composables/usePortfolioMode'
+import { useI18n } from '@/i18n'
 import { skills } from '@/data/skills'
 import { iconMap } from '@/data/iconMap'
 import { projects } from '@/data/projects'
 
 const { activeTech, clearTechFilter } = useProjects()
 const { currentMode } = usePortfolioMode()
+const { t } = useI18n()
 
 const panelRef = ref<HTMLElement | null>(null)
 
-// Skill ativa completa
 const activeSkill = computed(() =>
-    activeTech.value
-        ? skills.find((s) => s.slug === activeTech.value) ?? null
-        : null
+    activeTech.value ? skills.find((s) => s.slug === activeTech.value) ?? null : null
 )
 
-// Projetos que usam a tech ativa, filtrados pelo modo atual
 const relatedProjects = computed(() => {
     if (!activeTech.value) return []
     return projects.filter((p) => {
@@ -30,23 +27,26 @@ const relatedProjects = computed(() => {
     })
 })
 
-// Foca o painel ao abrir para acessibilidade
-watchEffect(() => {
-    if (activeTech.value) {
-        requestAnimationFrame(() => panelRef.value?.focus())
-    }
+// Plural reativo ao idioma
+// PT: "1 projeto" / "2 projetos"  — detectado pela presença de "(s)" na string
+// EN/ES: "1 project(s)" — simplificado
+const projectsLabel = computed(() => {
+    const n = relatedProjects.value.length
+    const raw = t.value.skillPanel.projects // ex: "projeto(s)" / "project(s)"
+    // Remove "(s)" e adiciona "s" manualmente quando necessário
+    const base = raw.replace('(s)', '')
+    return `${n} ${base}${n !== 1 ? 's' : ''}`
 })
 
-// Fechar com Escape
+watchEffect(() => {
+    if (activeTech.value) requestAnimationFrame(() => panelRef.value?.focus())
+})
+
 function onKeydown(e: KeyboardEvent): void {
     if (e.key === 'Escape') clearTechFilter()
 }
 window.addEventListener('keydown', onKeydown)
 onUnmounted(() => window.removeEventListener('keydown', onKeydown))
-
-function close(): void {
-    clearTechFilter()
-}
 </script>
 
 <template>
@@ -64,10 +64,13 @@ function close(): void {
                     <h3 :id="`skill-panel-title-${activeSkill.slug}`" class="skill-panel__title">
                         {{ activeSkill.label }}
                     </h3>
-                    <span class="skill-panel__category">{{ activeSkill.category }}</span>
+                    <!-- Categoria traduzida -->
+                    <span class="skill-panel__category">
+                        {{ t.skills.categories[activeSkill.category as keyof typeof t.skills.categories] }}
+                    </span>
                 </div>
 
-                <button class="skill-panel__close" aria-label="Fechar painel" @click="close">
+                <button class="skill-panel__close" :aria-label="t.skillPanel.closeLabel" @click="clearTechFilter">
                     ✕
                 </button>
             </div>
@@ -76,40 +79,39 @@ function close(): void {
             <div class="skill-panel__stats">
                 <div v-if="activeSkill.yearsOfExp" class="skill-panel__stat">
                     <span class="skill-panel__stat-value">{{ activeSkill.yearsOfExp }}</span>
-                    <span class="skill-panel__stat-label">anos de exp.</span>
+                    <span class="skill-panel__stat-label">{{ t.skillPanel.yearsExp }}</span>
                 </div>
                 <div class="skill-panel__stat">
                     <span class="skill-panel__stat-value">{{ relatedProjects.length }}</span>
-                    <span class="skill-panel__stat-label">projeto{{ relatedProjects.length !== 1 ? 's' : '' }}</span>
+                    <span class="skill-panel__stat-label">{{ projectsLabel.split(' ').slice(1).join(' ') }}</span>
                 </div>
             </div>
 
             <!-- Projetos relacionados -->
             <div class="skill-panel__projects">
-                <p class="skill-panel__projects-label">Projetos com esta tech:</p>
+                <p class="skill-panel__projects-label">{{ t.skillPanel.relatedTitle }}</p>
 
                 <ul v-if="relatedProjects.length > 0" class="skill-panel__project-list" role="list">
-                    <li v-for="project in relatedProjects" :key="project.id" class="skill-panel__project-item">
-                        <a :href="project.link || '#'" target="_blank" rel="noopener noreferrer"
-                            @click.prevent="!project.link && null" class="skill-panel__project-link" :class="[
-                                !project.link ? 'pointer-events-none opacity-50 cursor-not-allowed' : 'text-blue-500'
-                            ]">
+                    <li v-for="project in relatedProjects" :key="project.id">
+                        <a v-if="project.link" :href="project.link" target="_blank" rel="noopener noreferrer"
+                            class="skill-panel__project-link">
                             <span class="skill-panel__project-title">{{ project.title }}</span>
                             <span class="skill-panel__project-arrow">→</span>
                         </a>
+                        <div v-else class="skill-panel__project-link skill-panel__project-link--disabled">
+                            <span class="skill-panel__project-title">{{ project.title }}</span>
+                            <span class="skill-panel__project-arrow" style="opacity:0.4">—</span>
+                        </div>
                     </li>
                 </ul>
 
-                <p v-else class="skill-panel__projects-empty">
-                    Nenhum projeto neste modo com essa tech.
-                </p>
+                <p v-else class="skill-panel__projects-empty">{{ t.skillPanel.empty }}</p>
             </div>
 
-            <!-- Botão de limpar filtro -->
-            <button class="skill-panel__clear" @click="close">
-                Limpar filtro ✕
+            <!-- Limpar filtro -->
+            <button class="skill-panel__clear" @click="clearTechFilter">
+                {{ t.skillPanel.clearFilter }}
             </button>
-
         </aside>
     </Transition>
 </template>
@@ -128,7 +130,6 @@ function close(): void {
     flex-direction: column;
     gap: 1.25rem;
     padding: 1.25rem;
-    /* Garante que o outline de foco funcione */
     outline: none;
 }
 
@@ -137,7 +138,6 @@ function close(): void {
     outline-offset: 2px;
 }
 
-/* ----- CABEÇALHO ----- */
 .skill-panel__header {
     display: flex;
     align-items: center;
@@ -195,7 +195,6 @@ function close(): void {
     border-color: var(--border);
 }
 
-/* ----- ESTATÍSTICAS ----- */
 .skill-panel__stats {
     display: flex;
     gap: 1.5rem;
@@ -227,7 +226,6 @@ function close(): void {
     color: var(--text-secondary);
 }
 
-/* ----- PROJETOS ----- */
 .skill-panel__projects {
     display: flex;
     flex-direction: column;
@@ -257,19 +255,22 @@ function close(): void {
     border: var(--border-width) solid var(--border);
     background-color: var(--bg-surface);
     text-decoration: none;
-    transition:
-        background-color var(--transition-fast),
-        border-color var(--transition-fast);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
-.skill-panel__project-link:hover {
+.skill-panel__project-link:not(.skill-panel__project-link--disabled):hover {
     background-color: var(--color-accent);
     border-color: var(--color-accent);
     color: var(--accent-text);
 }
 
-.skill-panel__project-link:hover .skill-panel__project-arrow {
+.skill-panel__project-link:not(.skill-panel__project-link--disabled):hover .skill-panel__project-arrow {
     transform: translateX(4px);
+}
+
+.skill-panel__project-link--disabled {
+    opacity: 0.5;
+    cursor: default;
 }
 
 .skill-panel__project-title {
@@ -288,7 +289,6 @@ function close(): void {
     font-style: italic;
 }
 
-/* ----- CLEAR ----- */
 .skill-panel__clear {
     font-family: var(--font-display);
     font-size: 0.8rem;
@@ -301,9 +301,7 @@ function close(): void {
     background: none;
     cursor: pointer;
     width: 100%;
-    transition:
-        background-color var(--transition-fast),
-        color var(--transition-fast);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
 }
 
 .skill-panel__clear:hover {
@@ -311,7 +309,6 @@ function close(): void {
     color: var(--accent-text);
 }
 
-/* ----- TRANSIÇÃO ----- */
 .panel-enter-active {
     transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
@@ -330,7 +327,6 @@ function close(): void {
     transform: translateY(10px) scale(0.97);
 }
 
-/* Mobile: painel ocupa fundo da tela */
 @media (max-width: 480px) {
     .skill-panel {
         bottom: 0;

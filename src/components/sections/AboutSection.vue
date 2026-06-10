@@ -1,54 +1,31 @@
 <script setup lang="ts">
 import { useScrollReveal } from '@/composables/useScrollReveal'
+import { useI18n } from '@/i18n'
 
 const { observe } = useScrollReveal()
-
-const softSkills = [
-    'Comunicação','Problem-solving',
-    'Autonomia', 'Colaboração', 'Aprendizado contínuo',
-]
+const { t } = useI18n()
 </script>
 
 <template>
-    <section id="about" class="about" aria-label="Sobre mim">
+    <section id="about" class="about" :aria-label="t.about.ariaLabel">
         <div :ref="(el) => observe(el as Element)" class="about__inner reveal">
 
             <div class="about__header">
-                <h2 class="about__title">Sobre Mim</h2>
+                <h2 class="about__title">{{ t.about.title }}</h2>
                 <div class="about__title-line" aria-hidden="true" />
             </div>
 
             <div class="about__body">
-                <p class="about__bio">
-                    Sou Gabriel, desenvolvedor fullstack com 4 anos de experiência em Node.js e uma queda especial por
-                    backend e automações — aquele tipo de solução que economiza horas de trabalho repetitivo e faz a
-                    vida das pessoas ficarem mais leves.
-                    <br> <br>
-                    Tenho formação técnica em Informática, passei pela graduação em Ciência da Computação na UFRJ e
-                    estou finalizando TADS esse ano. Na prática, trabalho com Node.js, TypeScript, APIs RESTful,
-                    Puppeteer, Docker e Google Cloud. Uso IA como aliada no processo e sigo metodologias ágeis no dia a
-                    dia.
-                    <br> <br>
-                    Fora do código, sou voluntário na minha igreja — onde já automatizei o envio de felicitações para os
-                    membros e trabalhei com broadcast de mídia. Nas horas vagas, estou aprendendo baixo e explorando
-                    projetos com Arduino. Casado e movido pela curiosidade de resolver problemas reais.
-                    <br> <br>
-                    Se você busca alguém que entrega solução, não só código, me chama — estou aberto a oportunidades
-                    CLT, Freelance ou projetos.
-                </p>
+                <p class="about__bio">{{ t.about.bio }}</p>
 
                 <div class="about__skills" aria-label="Soft skills">
-                    <span v-for="skill in softSkills" :key="skill" class="about__skill-badge">
+                    <span v-for="skill in t.about.softSkills" :key="skill" class="about__skill-badge">
                         {{ skill }}
                     </span>
                 </div>
             </div>
 
-            <!-- Sticker decorativo -->
-            <div class="about__sticker" aria-hidden="true">
-                &lt;/code&gt;
-            </div>
-
+            <div class="about__sticker" aria-hidden="true">&lt;/code&gt;</div>
         </div>
     </section>
 </template>
@@ -120,7 +97,6 @@ const softSkills = [
     color: var(--accent-text);
 }
 
-/* Sticker decorativo */
 .about__sticker {
     position: absolute;
     top: 0;

@@ -3,20 +3,18 @@ import ProjectCard from './ProjectCard.vue'
 import { usePortfolioMode } from '@/composables/usePortfolioMode'
 import { useProjects } from '@/composables/useProjects'
 import { useScrollReveal } from '@/composables/useScrollReveal'
+import { useI18n } from '@/i18n'
 
 const { activeConfig } = usePortfolioMode()
 const { filteredProjects } = useProjects()
 const { observe } = useScrollReveal()
+const { t } = useI18n()
 
-// Stagger: cada card recebe um delay baseado no índice
-// Usamos o hook @enter do TransitionGroup para injetar o delay
-// via style — sem CSS global ou classes dinâmicas por index
 function onEnter(el: Element, done: () => void): void {
   const index = Number((el as HTMLElement).dataset.index ?? 0)
-  ;(el as HTMLElement).style.transitionDelay = `${index * 60}ms`
-  // Remove o delay após a animação para não afetar hover/interações
+    ; (el as HTMLElement).style.transitionDelay = `${index * 60}ms`
   el.addEventListener('transitionend', () => {
-    ;(el as HTMLElement).style.transitionDelay = '0ms'
+    ; (el as HTMLElement).style.transitionDelay = '0ms'
     done()
   }, { once: true })
 }
@@ -26,33 +24,19 @@ function onEnter(el: Element, done: () => void): void {
   <section id="projects" class="projects" aria-label="Projetos">
     <div class="projects__inner">
 
-      <div
-        :ref="(el) => observe(el as Element)"
-        class="projects__header reveal"
-      >
-        <h2 class="projects__title">Projetos</h2>
+      <div :ref="(el) => observe(el as Element)" class="projects__header reveal">
+        <h2 class="projects__title">{{ t.projects.title }}</h2>
         <p class="projects__tagline">{{ activeConfig.sectionTagline }}</p>
       </div>
 
-      <!-- Grid de projetos com stagger -->
-      <TransitionGroup
-        name="project-list"
-        tag="div"
-        class="projects__grid"
-        @enter="onEnter"
-      >
-        <ProjectCard
-          v-for="(project, index) in filteredProjects"
-          :key="project.id"
-          :project="project"
-          :data-index="index"
-        />
+      <TransitionGroup name="project-list" tag="div" class="projects__grid" @enter="onEnter">
+        <ProjectCard v-for="(project, index) in filteredProjects" :key="project.id" :project="project"
+          :data-index="index" />
       </TransitionGroup>
 
-      <!-- Estado vazio -->
       <Transition name="fade">
         <div v-if="filteredProjects.length === 0" class="projects__empty" role="status">
-          <span>Nenhum projeto encontrado com esse filtro.</span>
+          {{ t.projects.emptyState }}
         </div>
       </Transition>
 
@@ -85,7 +69,6 @@ function onEnter(el: Element, done: () => void): void {
   font-size: clamp(1.8rem, 4vw, 2.5rem);
   font-weight: 900;
   text-decoration: underline;
-  text-decoration-color: var(--color-accent);
   text-underline-offset: 6px;
   text-decoration-thickness: 3px;
 }
@@ -95,7 +78,6 @@ function onEnter(el: Element, done: () => void): void {
   color: var(--text-secondary);
 }
 
-/* Grid responsivo */
 .projects__grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -103,13 +85,17 @@ function onEnter(el: Element, done: () => void): void {
 }
 
 @media (max-width: 1023px) {
-  .projects__grid { grid-template-columns: repeat(2, 1fr); }
-}
-@media (max-width: 600px) {
-  .projects__grid { grid-template-columns: 1fr; }
+  .projects__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-/* Estado vazio */
+@media (max-width: 600px) {
+  .projects__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .projects__empty {
   text-align: center;
   padding: 3rem;
@@ -118,12 +104,28 @@ function onEnter(el: Element, done: () => void): void {
   font-size: 0.95rem;
 }
 
-/* Animações do TransitionGroup */
 .project-list-enter-active,
-.project-list-leave-active { transition: all 0.3s ease; }
-.project-list-enter-from   { opacity: 0; transform: translateY(16px); }
-.project-list-leave-to     { opacity: 0; transform: translateY(-8px); }
+.project-list-leave-active {
+  transition: all 0.3s ease;
+}
 
-.fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
-.fade-enter-from, .fade-leave-to       { opacity: 0; }
+.project-list-enter-from {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.project-list-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
 </style>

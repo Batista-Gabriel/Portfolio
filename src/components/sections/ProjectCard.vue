@@ -1,97 +1,57 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useI18n } from '@/i18n'
 import type { Project } from '@/types'
 
-interface Props {
-  project: Project
-}
 
+interface Props { project: Project }
 const { project } = defineProps<Props>()
 
-const videoRef   = ref<HTMLVideoElement | null>(null)
-const gifRef     = ref<HTMLImageElement | null>(null)
-const canvasRef  = ref<HTMLCanvasElement | null>(null)
+const { t } = useI18n()
+const { currentLocale } = useI18n()
+
+const videoRef = ref<HTMLVideoElement | null>(null)
+const gifRef = ref<HTMLImageElement | null>(null)
+const canvasRef = ref<HTMLCanvasElement | null>(null)
 const isHovering = ref(false)
 
 const hasLink = Boolean(project.link)
 const isVideo = project.mediaType === 'video'
-const isGif   = project.mediaType === 'gif'
+const isGif = project.mediaType === 'gif'
 const isImage = !isVideo && !isGif
 
-// Captura o primeiro frame do GIF no canvas.
-// Canvas é a única API nativa para "pausar" um GIF sem arquivo extra.
 function captureGifFrame(): void {
-  const img    = gifRef.value
-  const canvas = canvasRef.value
+  const img = gifRef.value; const canvas = canvasRef.value
   if (!img || !canvas) return
-  canvas.width  = img.naturalWidth  || img.width  || 480
+  canvas.width = img.naturalWidth || img.width || 480
   canvas.height = img.naturalHeight || img.height || 270
-  const ctx = canvas.getContext('2d')
-  ctx?.drawImage(img, 0, 0, canvas.width, canvas.height)
+  canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height)
 }
 
-onMounted(() => {
-  if (isGif && gifRef.value?.complete) captureGifFrame()
-})
+onMounted(() => { if (isGif && gifRef.value?.complete) captureGifFrame() })
 
-function onMouseEnter(): void {
-  isHovering.value = true
-  videoRef.value?.play()
-}
-
+function onMouseEnter(): void { isHovering.value = true; videoRef.value?.play() }
 function onMouseLeave(): void {
   isHovering.value = false
-  if (videoRef.value) {
-    videoRef.value.pause()
-    videoRef.value.currentTime = 0
-  }
+  if (videoRef.value) { videoRef.value.pause(); videoRef.value.currentTime = 0 }
 }
 </script>
 
 <template>
-  <article
-    class="project-card"
-    :aria-label="`Projeto: ${project.title}`"
-    @mouseenter="onMouseEnter"
-    @mouseleave="onMouseLeave"
-  >
+  <article class="project-card" :aria-label="`${t.projects.title}: ${project.title}`" @mouseenter="onMouseEnter"
+    @mouseleave="onMouseLeave">
     <div class="project-card__thumbnail" aria-hidden="true">
-
-      <video
-        v-if="isVideo && project.thumbnail"
-        ref="videoRef"
-        class="project-card__media"
-        :src="project.thumbnail"
-        muted loop playsinline preload="metadata"
-      />
-
+      <video v-if="isVideo && project.thumbnail" ref="videoRef" class="project-card__media" :src="project.thumbnail"
+        muted loop playsinline preload="metadata" />
       <template v-else-if="isGif && project.thumbnail">
-        <!-- Canvas: frame congelado visível em repouso -->
-        <canvas
-          ref="canvasRef"
-          class="project-card__media project-card__gif-layer"
-          :class="{ 'is-hidden': isHovering }"
-        />
-        <!-- Img: oculta em repouso, animada no hover -->
-        <img
-          ref="gifRef"
-          class="project-card__media project-card__gif-layer project-card__gif-img"
-          :class="{ 'is-visible': isHovering }"
-          :src="project.thumbnail"
-          :alt="`Preview animado do projeto ${project.title}`"
-          loading="lazy"
-          @load="captureGifFrame"
-        />
+        <canvas ref="canvasRef" class="project-card__media project-card__gif-layer"
+          :class="{ 'is-hidden': isHovering }" />
+        <img ref="gifRef" class="project-card__media project-card__gif-layer project-card__gif-img"
+          :class="{ 'is-visible': isHovering }" :src="project.thumbnail" :alt="`Preview ${project.title}`"
+          loading="lazy" @load="captureGifFrame" />
       </template>
-
-      <img
-        v-else-if="isImage && project.thumbnail"
-        class="project-card__media project-card__media--image"
-        :src="project.thumbnail"
-        :alt="`Preview do projeto ${project.title}`"
-        loading="lazy"
-      />
-
+      <img v-else-if="isImage && project.thumbnail" class="project-card__media project-card__media--image"
+        :src="project.thumbnail" :alt="`Preview ${project.title}`" loading="lazy" />
       <div v-else class="project-card__placeholder">IMAGEM / VÍDEO</div>
     </div>
 
@@ -99,26 +59,22 @@ function onMouseLeave(): void {
       <div class="project-card__meta">
         <span class="project-card__badge">{{ project.category }}</span>
       </div>
-      <h3 class="project-card__title">{{ project.title }}</h3>
-      <p class="project-card__description">{{ project.description }}</p>
-      <div class="project-card__techs" aria-label="Tecnologias utilizadas">
-        <span v-for="tech in project.techs" :key="tech" class="project-card__tech">
-          {{ tech }}
-        </span>
+      <h3 class="project-card__title">{{  typeof project.title === 'string'
+        ? project.title
+        : project.title[currentLocale]  }}</h3>
+      <p class="project-card__description">{{ typeof project.description === 'string'
+        ? project.description
+        : project.description[currentLocale] }}</p>
+      <div class="project-card__techs" aria-label="Tecnologias">
+        <span v-for="tech in project.techs" :key="tech" class="project-card__tech">{{ tech }}</span>
       </div>
       <div class="project-card__footer">
-        <a
-          v-if="hasLink"
-          :href="project.link"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="project-card__link"
-          :aria-label="`Acessar projeto ${project.title} (abre em nova aba)`"
-        >
-          ACESSE AQUI →
+        <a v-if="hasLink" :href="project.link" target="_blank" rel="noopener noreferrer" class="project-card__link"
+          :aria-label="`${t.projects.accessLink} ${project.title}`">
+          {{ t.projects.accessLink }}
         </a>
         <span v-else class="project-card__link project-card__link--disabled" aria-hidden="true">
-          EM BREVE →
+          {{ t.projects.comingSoon }}
         </span>
       </div>
     </div>
@@ -134,6 +90,7 @@ function onMouseLeave(): void {
   transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-fast);
   box-shadow: 4px 4px 0 var(--border);
 }
+
 .project-card:hover {
   transform: translateY(-4px) translateX(-2px);
   box-shadow: 6px 8px 0 var(--border), 0 0 0 1px var(--color-accent);
@@ -156,23 +113,39 @@ function onMouseLeave(): void {
   display: block;
 }
 
-.project-card__media--image { transition: transform 0.4s ease; }
-.project-card:hover .project-card__media--image { transform: scale(1.03); }
+.project-card__media--image {
+  transition: transform 0.4s ease;
+}
 
-/* GIF: canvas e img sobrepostos via absolute */
+.project-card:hover .project-card__media--image {
+  transform: scale(1.03);
+}
+
 .project-card__gif-layer {
   position: absolute;
   inset: 0;
   transition: opacity 0.15s ease;
 }
 
-/* Canvas: visível por padrão */
-.project-card__gif-layer:not(.project-card__gif-img)       { opacity: 1; z-index: 1; }
-.project-card__gif-layer:not(.project-card__gif-img).is-hidden { opacity: 0; z-index: 0; }
+.project-card__gif-layer:not(.project-card__gif-img) {
+  opacity: 1;
+  z-index: 1;
+}
 
-/* Img: invisível por padrão, aparece no hover */
-.project-card__gif-img            { opacity: 0; z-index: 0; }
-.project-card__gif-img.is-visible { opacity: 1; z-index: 1; }
+.project-card__gif-layer:not(.project-card__gif-img).is-hidden {
+  opacity: 0;
+  z-index: 0;
+}
+
+.project-card__gif-img {
+  opacity: 0;
+  z-index: 0;
+}
+
+.project-card__gif-img.is-visible {
+  opacity: 1;
+  z-index: 1;
+}
 
 .project-card__placeholder {
   width: 100%;
@@ -194,7 +167,10 @@ function onMouseLeave(): void {
   flex: 1;
 }
 
-.project-card__meta { display: flex; align-items: center; }
+.project-card__meta {
+  display: flex;
+  align-items: center;
+}
 
 .project-card__badge {
   background-color: var(--color-accent);
@@ -222,7 +198,11 @@ function onMouseLeave(): void {
   flex: 1;
 }
 
-.project-card__techs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.project-card__techs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
 
 .project-card__tech {
   font-family: var(--font-mono);
@@ -247,8 +227,15 @@ function onMouseLeave(): void {
   width: fit-content;
 }
 
-a.project-card__link { color: var(--color-accent); transition: opacity var(--transition-fast); }
-a.project-card__link:hover { text-decoration: underline; text-underline-offset: 3px; }
+a.project-card__link {
+  color: var(--color-accent);
+  transition: opacity var(--transition-fast);
+}
+
+a.project-card__link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 .project-card__link--disabled {
   color: var(--text-secondary);

@@ -3,11 +3,12 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import SimpleIcon from '@/components/ui/SimpleIcon.vue'
 import { usePortfolioMode } from '@/composables/usePortfolioMode'
 import { useScrollReveal } from '@/composables/useScrollReveal'
+import { useI18n } from '@/i18n'
 
 const { activeConfig } = usePortfolioMode()
 const { observe } = useScrollReveal()
+const { t } = useI18n()
 
-// Stickers com slugs do simple-icons
 const stickers = [
     { label: 'VS Code', iconSlug: 'visualstudiocode', rotate: '-6deg', top: '5%', left: '-10%', delay: '0s' },
     { label: 'Node.js', iconSlug: 'nodedotjs', rotate: '8deg', top: '60%', left: '-8%', delay: '0.8s' },
@@ -20,7 +21,6 @@ function scrollToContact(): void {
     if (target) {
         target.scrollIntoView({ behavior: 'smooth' })
     } else {
-        // Fallback: navegação nativa por hash
         window.location.hash = '#contact'
     }
 }
@@ -30,46 +30,32 @@ function scrollToContact(): void {
     <section id="hero" class="hero" aria-label="Apresentação">
         <div class="hero__inner">
 
-            <!-- Coluna esquerda -->
             <div :ref="(el) => observe(el as Element)" class="hero__content reveal" style="--reveal-delay: 0.1s">
                 <span class="hero__tag">Gabriel Batista de Almeida</span>
-
-                <h1 class="hero__title">
-                    {{ activeConfig.heroTitle }}
-                </h1>
-
-                <p class="hero__subtitle">
-                    {{ activeConfig.heroSubtitle }}
-                </p>
-
+                <h1 class="hero__title">{{ activeConfig.heroTitle }}</h1>
+                <p class="hero__subtitle">{{ activeConfig.heroSubtitle }}</p>
                 <BaseButton variant="accent" size="lg" uppercase @click="scrollToContact">
-                    Entrar em Contato
+                    {{ t.hero.ctaButton }}
                 </BaseButton>
             </div>
 
-            <!-- Coluna direita: foto + stickers -->
             <div :ref="(el) => observe(el as Element)" class="hero__visual reveal" style="--reveal-delay: 0.25s">
-                <!-- Stickers flutuantes com ícones reais -->
                 <div v-for="sticker in stickers" :key="sticker.label" class="hero__sticker" :style="{
-                    '--sticker-rotate': sticker.rotate,
-                    '--float-delay': sticker.delay,
-                    top: sticker.top,
-                    left: sticker.left,
-                    right: sticker.right,
-                    bottom: sticker.bottom,
+                    '--sticker-rotate': sticker.rotate, '--float-delay': sticker.delay,
+                    top: sticker.top, left: sticker.left, right: sticker.right, bottom: sticker.bottom
                 }" aria-hidden="true">
                     <SimpleIcon :slug="sticker.iconSlug" :size="16" />
                     {{ sticker.label }}
                 </div>
 
-                <!-- Moldura da foto -->
                 <div class="hero__photo-frame">
-                    <div class="hero__photo-placeholder" aria-label="Foto do desenvolvedor">
+
+                    <div class="hero__photo-placeholder" :aria-label="t.hero.photoAlt">
                         <img src="../../assets/images/Imagem de perfil.png" alt="">
                     </div>
                 </div>
-
             </div>
+
         </div>
     </section>
 </template>
@@ -88,7 +74,6 @@ function scrollToContact(): void {
     align-items: center;
 }
 
-/* ----- CONTEÚDO ----- */
 .hero__content {
     display: flex;
     flex-direction: column;
@@ -124,7 +109,6 @@ function scrollToContact(): void {
     max-width: 480px;
 }
 
-/* ----- VISUAL ----- */
 .hero__visual {
     position: relative;
     display: flex;
@@ -160,7 +144,6 @@ function scrollToContact(): void {
     color: var(--text-secondary);
 }
 
-/* ----- STICKERS ----- */
 .hero__sticker {
     position: absolute;
     padding: 6px 10px;
@@ -173,7 +156,9 @@ function scrollToContact(): void {
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--text-primary);
-    /* Animação float com delay individual */
+    display: flex;
+    align-items: center;
+    gap: 6px;
     animation: float 3.5s ease-in-out var(--float-delay, 0s) infinite;
     transform: rotate(var(--sticker-rotate, 0deg));
     pointer-events: none;
@@ -192,7 +177,6 @@ function scrollToContact(): void {
     }
 }
 
-/* ----- RESPONSIVO ----- */
 @media (max-width: 767px) {
     .hero__inner {
         grid-template-columns: 1fr;
@@ -201,7 +185,6 @@ function scrollToContact(): void {
 
     .hero__visual {
         order: -1;
-        /* foto aparece primeiro no mobile */
     }
 
     .hero__photo-frame {

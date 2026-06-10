@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { usePortfolioMode } from '@/composables/usePortfolioMode'
+import { useI18n } from '@/i18n'
+import LocaleSelector from '../ui/LocaleSelector.vue'
 
 const { activeConfig } = usePortfolioMode()
+const { t } = useI18n()
 const year = computed(() => new Date().getFullYear())
 </script>
 
 <template>
-    <footer class="footer" aria-label="Rodapé">
+    <footer class="footer" :aria-label="t.nav.contact">
         <div class="footer__inner">
-            <span class="footer__copy">
-                © {{ year }} Gabriel Batista de Almeida — Todos os direitos reservados.
-            </span>
+            <span class="footer__copy">© {{ year }} Gabriel Batista de Almeida — {{ t.footer.rights }}</span>
+            <LocaleSelector />
             <span class="footer__mode" aria-live="polite">
-                Modo: <strong>{{ activeConfig.label }}</strong>
+                {{ t.footer.modeLabel }} <strong>{{ activeConfig.label }}</strong>
             </span>
         </div>
     </footer>

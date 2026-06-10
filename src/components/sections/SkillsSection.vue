@@ -4,71 +4,55 @@ import SkillSticker from '@/components/ui/SkillSticker.vue'
 import { usePortfolioMode } from '@/composables/usePortfolioMode'
 import { useProjects } from '@/composables/useProjects'
 import { useScrollReveal } from '@/composables/useScrollReveal'
+import { useI18n } from '@/i18n'
 import { skills } from '@/data/skills'
 import type { Skill } from '@/types'
 
 const { currentMode, activeConfig } = usePortfolioMode()
 const { activeTech, setActiveTech } = useProjects()
 const { observe } = useScrollReveal()
+const { t } = useI18n()
 
-// Quais categorias ficam visíveis por modo
 const visibleCategories = computed(() => {
-  if (currentMode.value === 'todos')    return ['geral', 'web', 'sistemas']
-  if (currentMode.value === 'web')      return ['geral', 'web']
+  if (currentMode.value === 'todos') return ['geral', 'web', 'sistemas']
+  if (currentMode.value === 'web') return ['geral', 'web']
   if (currentMode.value === 'sistemas') return ['geral', 'sistemas']
   return ['geral']
 })
 
 const skillsByCategory = computed(() => {
-  return (category: string): Skill[] =>
-    skills.filter((s) => s.category === category)
+  return (category: string): Skill[] => skills.filter((s) => s.category === category)
 })
 
-const categoryLabels: Record<string, string> = {
-  geral:    'Geral',
-  web:      'Web',
-  sistemas: 'Sistemas',
-}
+// Labels de categoria reativos ao idioma
+const categoryLabel = computed(() => (cat: string) =>
+  t.value.skills.categories[cat as keyof typeof t.value.skills.categories] ?? cat
+)
 </script>
 
 <template>
   <section id="skills" class="skills" aria-label="Habilidades">
-    <div
-      :ref="(el) => observe(el as Element)"
-      class="skills__inner reveal"
-    >
+    <div :ref="(el) => observe(el as Element)" class="skills__inner reveal">
 
       <h2 class="skills__title">{{ activeConfig.skillsTitle }}</h2>
 
       <div class="skills__categories">
-        <div
-          v-for="category in visibleCategories"
-          :key="category"
-          class="skills__category"
-        >
+        <div v-for="category in visibleCategories" :key="category" class="skills__category">
           <h3 class="skills__category-title">
-            <span class="skills__category-tag">{{ categoryLabels[category] }}</span>
+            <span class="skills__category-tag">{{ categoryLabel(category) }}</span>
           </h3>
-
-          <div class="skills__stickers" role="list" :aria-label="`Skills de ${categoryLabels[category]}`">
-            <SkillSticker
-              v-for="skill in skillsByCategory(category)"
-              :key="skill.slug"
-              :skill="skill"
-              :is-active="activeTech === skill.slug"
-              role="listitem"
-              @select="setActiveTech"
-            />
+          <div class="skills__stickers" role="list" :aria-label="categoryLabel(category)">
+            <SkillSticker v-for="skill in skillsByCategory(category)" :key="skill.slug" :skill="skill"
+              :is-active="activeTech === skill.slug" role="listitem" @select="setActiveTech" />
           </div>
         </div>
       </div>
 
-      <!-- Indicador de filtro ativo -->
       <Transition name="fade">
         <div v-if="activeTech" class="skills__filter-active" role="status" aria-live="polite">
-          <span>Filtrando projetos por: <strong>{{ activeTech }}</strong></span>
+          <span>{{ t.skills.filterLabel }} <strong>{{ activeTech }}</strong></span>
           <button class="skills__filter-clear" @click="setActiveTech(activeTech!)">
-            ✕ Limpar filtro
+            {{ t.skills.clearFilter }}
           </button>
         </div>
       </Transition>
@@ -129,7 +113,6 @@ const categoryLabels: Record<string, string> = {
   gap: 0.5rem;
 }
 
-/* Indicador de filtro ativo */
 .skills__filter-active {
   display: flex;
   align-items: center;
@@ -152,12 +135,19 @@ const categoryLabels: Record<string, string> = {
   cursor: pointer;
   transition: background-color var(--transition-fast), color var(--transition-fast);
 }
+
 .skills__filter-clear:hover {
   background-color: var(--color-accent);
   color: var(--accent-text);
 }
 
-/* Transição do indicador */
-.fade-enter-active, .fade-leave-active { transition: opacity 0.2s ease; }
-.fade-enter-from, .fade-leave-to       { opacity: 0; }
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
 </style>
