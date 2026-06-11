@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n'
 import { skills } from '@/data/skills'
 import { iconMap } from '@/data/iconMap'
 import { projects } from '@/data/projects'
+import type { SkillCategory } from '@/types'
 
 const { activeTech, clearTechFilter } = useProjects()
 const { currentMode } = usePortfolioMode()
@@ -66,7 +67,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                     </h3>
                     <!-- Categoria traduzida -->
                     <span class="skill-panel__category">
-                        {{ t.skills.categories[activeSkill.category as keyof typeof t.skills.categories] }}
+                        {{ t.skills.categories[activeSkill.category as SkillCategory] }}
                     </span>
                 </div>
 
