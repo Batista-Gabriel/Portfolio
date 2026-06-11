@@ -39,7 +39,7 @@ function closeMenu(): void { isMenuOpen.value = false }
         <nav class="navbar__inner" :aria-label="t.nav.ariaLabel">
 
             <a href="#hero" class="navbar__logo" :aria-label="t.nav.logoAriaLabel">
-                <span class="navbar__logo-bracket">[</span>dev<span class="navbar__logo-bracket">]</span>
+                <span class="navbar__logo-bracket">[</span>Gabriel.bat<span class="navbar__logo-bracket">]</span>
             </a>
 
             <ul class="navbar__links" role="list">
